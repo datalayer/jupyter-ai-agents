@@ -104,7 +104,7 @@
     "react-dom": "^18.2.0 || ^19.0.0",
     "react-router-dom": "7.18.3",
     "zod": "^4.1.13",
-    "zustand": "^4.4.1"
+    "zustand": "^4.5.7"
   },
   "devDependencies": {
     "@babel/core": "^7.21.0",
