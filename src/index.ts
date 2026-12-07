@@ -17,7 +17,7 @@ import { setupPrimerPortals } from '@datalayer/primer-addons';
 import { ChatWidget } from './widget';
 import { appChatEnabledOf } from './appChat';
 import { acpPanelEnabledOf } from './acpClient';
-import { LoopWidget } from './loop/LoopPanel';
+import { AgentWidget } from './agent/AgentPanel';
 import { useAIAgentsStore } from './store';
 // import { requestAPI } from './handler';
 
@@ -48,15 +48,15 @@ const plugin: JupyterFrontEndPlugin<void> = {
     const chatWidget = new ChatWidget(notebookTracker);
     labShell.add(chatWidget, 'right', { rank: 1000 });
 
-    // The LOOP workspace, beside the chat rather than replacing it: the same
+    // The agent workspace, beside the chat rather than replacing it: the same
     // shell and plugins as the browser workspace, with JupyterLab's own
     // services as the sandbox and the open notebook as the notebook view.
-    const loopWidget = new LoopWidget(
+    const agentWidget = new AgentWidget(
       app,
       notebookTracker,
       window.location.origin,
     );
-    labShell.add(loopWidget, 'right', { rank: 1001 });
+    labShell.add(agentWidget, 'right', { rank: 1001 });
 
     /*
      * Double the width the right panel opens at while the chat is the

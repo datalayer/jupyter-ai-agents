@@ -22,14 +22,14 @@
  * Same contribution shape, different implementation. That is the whole payoff
  * of the extension point being an interface rather than a component.
  *
- * @module loop/LiveNotebookView
+ * @module agent/LiveNotebookView
  */
 
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { Box, Text } from '@primer/react';
 import type { INotebookTracker } from '@jupyterlab/notebook';
-import type { LoopViewProps } from '@datalayer/agent-runtimes';
+import type { AgentViewProps } from '@datalayer/agent-runtimes';
 
 let tracker: INotebookTracker | null = null;
 
@@ -53,7 +53,7 @@ function readTarget(): Target {
 
 export default function LiveNotebookView({
   workspace,
-}: LoopViewProps): JSX.Element {
+}: AgentViewProps): JSX.Element {
   const [target, setTarget] = useState<Target>(readTarget);
 
   useEffect(() => {

@@ -11,7 +11,7 @@
  */
 
 /**
- * The LOOP workspace in a JupyterLab side panel.
+ * The agent workspace in a JupyterLab side panel.
  *
  * The third front-end, and the one that tests whether the extension points are
  * interfaces or wishful thinking: the same shell, the same plugins, a different
@@ -22,7 +22,7 @@
  * mounts a theme and hands the workspace a reactor. It asks for the `panel`
  * layout because a side panel is a column, not a page.
  *
- * @module loop/LoopPanel
+ * @module agent/AgentPanel
  */
 
 import type { JSX } from 'react';
@@ -38,16 +38,16 @@ import {
   AgentsPlugin,
   ChatPlugin,
   AGENTS_PLUGIN_NAME,
-  LoopWorkspace,
+  AgentWorkspace,
   ModelsPlugin,
-  buildLoopReactor,
+  buildAgentReactor,
   type AgentsOutput,
 } from '@datalayer/agent-runtimes';
 import { jupyterLabPlugins } from './plugin';
 
 const queryClient = new QueryClient();
 
-function LoopPanelContent({
+function AgentPanelContent({
   app,
   notebookTracker,
   serverUrl,
@@ -58,7 +58,7 @@ function LoopPanelContent({
 }): JSX.Element {
   const reactor = useMemo(
     () =>
-      buildLoopReactor([
+      buildAgentReactor([
         ChatPlugin,
         AgentsPlugin,
         ModelsPlugin,
@@ -80,7 +80,7 @@ function LoopPanelContent({
 
   return (
     <QueryClientProvider client={queryClient}>
-      <LoopWorkspace
+      <AgentWorkspace
         serverUrl={serverUrl}
         agentId="default"
         reactor={reactor}
@@ -92,23 +92,23 @@ function LoopPanelContent({
 }
 
 /** The side-panel widget. */
-export class LoopWidget extends ReactWidget {
+export class AgentWidget extends ReactWidget {
   constructor(
     private readonly app: JupyterFrontEnd,
     private readonly notebookTracker: INotebookTracker,
     private readonly serverUrl: string,
   ) {
     super();
-    this.addClass('jp-loop-container');
-    this.id = 'jupyter-loop';
-    this.title.caption = 'Loop';
+    this.addClass('jp-agent-container');
+    this.id = 'jupyter-agent';
+    this.title.caption = 'Agent';
     this.title.closable = true;
   }
 
   render(): JSX.Element {
     return (
       <JupyterReactTheme>
-        <LoopPanelContent
+        <AgentPanelContent
           app={this.app}
           notebookTracker={this.notebookTracker}
           serverUrl={this.serverUrl}
@@ -118,4 +118,4 @@ export class LoopWidget extends ReactWidget {
   }
 }
 
-export default LoopWidget;
+export default AgentWidget;
