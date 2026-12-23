@@ -75,7 +75,7 @@
     "watch:src": "tsc -w --sourceMap"
   },
   "dependencies": {
-    "@datalayer/agent-runtimes": "^1.13.83",
+    "@datalayer/agent-runtimes": "^1.13.86",
     "@datalayer/core": "^1.2.12",
     "@datalayer/icons-react": "^1.0.14",
     "@datalayer/jupyter-react": "^2.0.18",
