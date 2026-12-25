@@ -130,7 +130,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     /*
      * Tell the chat which Datalayer editor is in front of the user.
      *
-     * Both Datalayer editors — the notebook and the `.dlex` document — are
+     * Both Datalayer editors — the notebook and the `.docs` document — are
      * document widgets whose content wears the `dla-Container` class, and
      * both register in their stores under the path of the document. The
      * default editors of JupyterLab are deliberately not published: the
@@ -160,7 +160,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (path && isDatalayer) {
         if (path.endsWith('.ipynb')) {
           activeEditor = { kind: 'notebook' as const, id: path };
-        } else if (path.endsWith('.dlex')) {
+        } else if (path.endsWith('.docs')) {
           activeEditor = { kind: 'document' as const, id: path };
         }
       }
