@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import inspect
 from types import SimpleNamespace
-from typing import Any, List, Tuple
+from typing import Any
 
 import pytest
 from tornado.web import HTTPError
@@ -24,7 +24,7 @@ from jupyter_ai_agents.handlers import chat_handler
 METHODS = ("get", "head", "post", "put", "patch", "delete")
 
 
-def _routes() -> List[Tuple[str, Any]]:
+def _routes() -> list[tuple[str, Any]]:
     """The routes the extension registers, as `initialize_handlers` lists them."""
     app: Any = SimpleNamespace(
         name=AgentRuntimesExtensionApp.name,
@@ -65,7 +65,7 @@ def test_every_method_of_every_route_asks_for_a_signed_in_user() -> None:
 async def test_an_anonymous_chat_post_is_refused_before_anything_runs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    ran: List[str] = []
+    ran: list[str] = []
 
     def mcp_server(*_: Any) -> None:
         ran.append("mcp")
