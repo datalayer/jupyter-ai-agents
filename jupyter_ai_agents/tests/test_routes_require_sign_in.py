@@ -18,8 +18,8 @@ from typing import Any, List, Tuple
 import pytest
 from tornado.web import HTTPError
 
-from jupyter_ai_agents.handlers import chat_handler
 from jupyter_ai_agents.extension import JupyterAIAgentsExtensionApp as AgentRuntimesExtensionApp
+from jupyter_ai_agents.handlers import chat_handler
 
 METHODS = ("get", "head", "post", "put", "patch", "delete")
 
