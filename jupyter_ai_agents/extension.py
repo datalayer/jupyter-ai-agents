@@ -90,8 +90,6 @@ class JupyterAIAgentsExtensionApp(ExtensionAppJinjaMixin, ExtensionApp):
 
         self.log.info("Initializing Jupyter AI Agents extension...")
         
-        self.settings.update({"disable_check_xsrf": True})
-
         # Store server connection info for MCP server creation
         # These will be used lazily when handling chat requests
         self.settings["chat_base_url"] = self.serverapp.connection_url

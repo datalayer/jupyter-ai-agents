@@ -80,3 +80,10 @@ async def test_an_anonymous_chat_post_is_refused_before_anything_runs(
         await chat_handler.VercelAIChatHandler.post(handler)
     assert refused.value.status_code == 403
     assert ran == []
+
+
+def test_the_extension_leaves_the_servers_xsrf_check_on() -> None:
+    # An extension's settings are the whole server's: turning the check off
+    # let another site post as a person signed in with a cookie.
+    source = inspect.getsource(AgentRuntimesExtensionApp)
+    assert "disable_check_xsrf" not in source
