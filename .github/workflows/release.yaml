@@ -115,6 +115,14 @@ jobs:
           ls dist-py
           test -f "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl"
           test -f "dist-py/jupyter_ai_agents-${tag}.tar.gz"
+          # PyPI holds a file to 100 MB: the sdist carries the labextension and
+          # the sources, never yarn's cache or the packed npm tarball.
+          tar -tzf "dist-py/jupyter_ai_agents-${tag}.tar.gz" > sdist-files.txt
+          if grep -qE '/(\.yarn|node_modules|dist-npm|dist-py)/' sdist-files.txt; then
+            echo "::error::the sdist carries build leftovers"; exit 1
+          fi
+          test "$(stat -c %s "dist-py/jupyter_ai_agents-${tag}.tar.gz")" -lt 60000000
+          test "$(stat -c %s "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl")" -lt 60000000
           unzip -Z1 "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl" > wheel-files.txt
           grep -q 'share/jupyter/labextensions/@datalayer/jupyter-ai-agents/package.json$' wheel-files.txt
           grep -q 'share/jupyter/labextensions/@datalayer/jupyter-ai-agents/static/style.js$' wheel-files.txt

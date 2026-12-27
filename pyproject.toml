@@ -76,7 +76,19 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.sdist]
 artifacts = ["jupyter_ai_agents/labextension"]
-exclude = [".github", "binder"]
+# What the release job leaves in the checkout stays out: yarn's cache alone
+# made the 1.0.7 sdist 860 MB, over PyPI's limit.
+exclude = [
+    ".github",
+    "binder",
+    "/.yarn",
+    "/yarn.lock",
+    "/node_modules",
+    "/dist-npm",
+    "/dist-py",
+    "/lib",
+    "/ui-tests",
+]
 
 [tool.hatch.build.targets.wheel.shared-data]
 "jupyter_ai_agents/labextension" = "share/jupyter/labextensions/@datalayer/jupyter-ai-agents"

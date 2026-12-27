@@ -6,6 +6,10 @@
 
 # Changelog
 
+## 1.0.8
+
+- The source archive carries no build leftovers: yarn's cache made the 1.0.7 sdist 860 MB, which PyPI refused (the 1.0.7 wheel was published). The release job checks the size of both files.
+
 ## 1.0.7
 
 ### Security
