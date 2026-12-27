@@ -13,6 +13,7 @@
 - Overlapping deployment listings: only the newest request is drawn, results and errors alike.
 - File diffs trim what is unchanged first and stay bounded on large files.
 - The release runs the Jest suites beside pytest before anything is built or published.
+- The source archive leaves out `node_modules` and yarn's files at any depth: the 1.0.8 release stopped on its own check and published nothing.
 
 ## 1.0.8
 

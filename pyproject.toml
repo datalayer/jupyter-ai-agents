@@ -81,9 +81,10 @@ artifacts = ["jupyter_ai_agents/labextension"]
 exclude = [
     ".github",
     "binder",
-    "/.yarn",
-    "/yarn.lock",
-    "/node_modules",
+    # At any depth: yarn installs into the examples and the docs too.
+    ".yarn",
+    "yarn.lock",
+    "node_modules",
     "/dist-npm",
     "/dist-py",
     "/lib",
