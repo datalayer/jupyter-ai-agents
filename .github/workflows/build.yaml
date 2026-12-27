@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.10", "3.13"]
+        python-version: ["3.11", "3.13"]
 
     steps:
       - name: Checkout
@@ -59,6 +59,8 @@ jobs:
           # dependencies this job does not install. The pattern has to match
           # the files, not the directory: the action expands it with glob().
           ignore_glob: "jupyter_ai_agents/static/**"
+          # YouTube answers automated clients with a consent page or a 429.
+          ignore_links: "https://www.youtube.com/.*"
 
   test_lint:
     runs-on: ubuntu-latest
