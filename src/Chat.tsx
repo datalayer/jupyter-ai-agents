@@ -434,7 +434,9 @@ export const Chat: React.FC<ChatProps> = ({
   }
   const loadDeployments = useCallback(async () => {
     const authToken = iamStore.getState().token;
-    if (!appChatEnabled || !authToken) {
+    // The live setting, not the one this closure captured: a handler still
+    // awaiting when the chat is turned off holds an older closure.
+    if (!listedFor.current || !authToken) {
       return;
     }
     const newest = listings.begin();
