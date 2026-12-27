@@ -450,6 +450,58 @@ export function pickedHandleOf(
 }
 
 /**
+ * A key of one deployment talked to — everything its handle says — so that
+ * the view keeps the same handle while only other deployments change: its
+ * chat, its signing and its transcript survive their refresh.
+ *
+ * @param handle - The deployment picked, or `null`.
+ *
+ * @returns Its fields, in one line; empty for none.
+ */
+export function handleKeyOf(handle: AppChatHandle | null): string {
+  return handle
+    ? JSON.stringify([
+        handle.uid,
+        handle.appUid,
+        handle.name,
+        handle.version,
+        handle.target,
+        handle.slug,
+        handle.url,
+        handle.agentId
+      ])
+    : '';
+}
+
+/** Which of the requests of one kind is the newest: see {@link newestOnly}. */
+export type NewestOnly = {
+  /** A request starts: what it calls to know whether it is still the newest. */
+  begin(): () => boolean;
+  /** Every request started so far is no longer the newest. */
+  invalidate(): void;
+};
+
+/**
+ * The requests of one kind, of which only the newest may be drawn: a listing
+ * answered after a newer one was asked, or after what it was asked for
+ * changed, is dropped — its result and its error alike.
+ *
+ * @returns The tracker.
+ */
+export function newestOnly(): NewestOnly {
+  let generation = 0;
+  return {
+    begin() {
+      const mine = ++generation;
+      return () => mine === generation;
+    },
+    invalidate() {
+      generation++;
+    }
+  };
+}
+
+/**
  * What an application's Appspec says of its host, from its Spacer item.
  *
  * @param body - The answer of `GET /api/spacer/v1/lexicals/<app uid>`.

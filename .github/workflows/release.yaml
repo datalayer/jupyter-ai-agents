@@ -3,8 +3,8 @@
 
 # Publishes the release a tag names, to PyPI and npm, with no stored token:
 # both registries trust this workflow file (OIDC trusted publishing), from the
-# `pypi` and `npm` environments. Nothing is built before the tests pass on the
-# tagged commit. See RELEASE.md.
+# `pypi` and `npm` environments. Nothing is built before the tests, pytest and
+# Jest, pass on the tagged commit. See RELEASE.md.
 
 name: Release
 
@@ -47,6 +47,14 @@ jobs:
 
       - name: Test
         run: pytest .
+
+      - name: Install the JavaScript dependencies
+        run: jlpm install
+
+      # The Jest suites: which deployment is talked to, what the token signs,
+      # the ACP conversation.
+      - name: Test the labextension's modules
+        run: jlpm test
 
   build:
     needs: tests

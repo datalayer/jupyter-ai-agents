@@ -192,8 +192,17 @@ function linesOf(value: string): string[] {
 type Edit = { op: ' ' | '-' | '+'; line: string; a: number; b: number };
 
 /**
- * The edit script from one list of lines to another (longest common
- * subsequence; texts a harness edits are a file's, so the table is small).
+ * The most cells the edit script's table holds: the changed middles of the two
+ * texts, multiplied. Past it the middle is said replaced, whole.
+ */
+export const DIFF_TABLE_LIMIT = 1_000_000;
+
+/**
+ * The edit script from one list of lines to another. The lines both texts
+ * start and end with are kept without a table; only the middle that differs
+ * is compared (longest common subsequence), and only while its table holds
+ * no more than {@link DIFF_TABLE_LIMIT} cells: a larger middle is said
+ * removed then added, whole, so a diff never stalls the page.
  *
  * @param before - The old lines.
  * @param after - The new lines.
@@ -203,33 +212,79 @@ type Edit = { op: ' ' | '-' | '+'; line: string; a: number; b: number };
 function editsOf(before: string[], after: string[]): Edit[] {
   const n = before.length;
   const m = after.length;
-  const common: number[][] = Array.from({ length: n + 1 }, () =>
-    new Array<number>(m + 1).fill(0)
-  );
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      common[i][j] =
-        before[i] === after[j]
-          ? common[i + 1][j + 1] + 1
-          : Math.max(common[i + 1][j], common[i][j + 1]);
-    }
+  let head = 0;
+  while (head < n && head < m && before[head] === after[head]) {
+    head++;
+  }
+  let tail = 0;
+  while (
+    tail < n - head &&
+    tail < m - head &&
+    before[n - 1 - tail] === after[m - 1 - tail]
+  ) {
+    tail++;
   }
   const edits: Edit[] = [];
+  for (let k = 0; k < head; k++) {
+    edits.push({ op: ' ', line: before[k], a: k, b: k });
+  }
+  // The middle: before[head, n - tail) against after[head, m - tail).
+  const rows = n - tail - head;
+  const columns = m - tail - head;
   let i = 0;
   let j = 0;
-  while (i < n || j < m) {
-    if (i < n && j < m && before[i] === after[j]) {
-      edits.push({ op: ' ', line: before[i], a: i, b: j });
-      i++;
-      j++;
-    } else if (i < n && (j >= m || common[i + 1][j] >= common[i][j + 1])) {
-      // A removal before an addition, as `diff -u` writes a change.
-      edits.push({ op: '-', line: before[i], a: i, b: j });
-      i++;
-    } else {
-      edits.push({ op: '+', line: after[j], a: i, b: j });
-      j++;
+  if (rows > 0 && columns > 0 && rows * columns <= DIFF_TABLE_LIMIT) {
+    const width = columns + 1;
+    const common = new Uint32Array((rows + 1) * width);
+    for (let r = rows - 1; r >= 0; r--) {
+      for (let c = columns - 1; c >= 0; c--) {
+        common[r * width + c] =
+          before[head + r] === after[head + c]
+            ? common[(r + 1) * width + c + 1] + 1
+            : Math.max(common[(r + 1) * width + c], common[r * width + c + 1]);
+      }
     }
+    while (i < rows && j < columns) {
+      if (before[head + i] === after[head + j]) {
+        edits.push({
+          op: ' ',
+          line: before[head + i],
+          a: head + i,
+          b: head + j
+        });
+        i++;
+        j++;
+      } else if (common[(i + 1) * width + j] >= common[i * width + j + 1]) {
+        // A removal before an addition, as `diff -u` writes a change.
+        edits.push({
+          op: '-',
+          line: before[head + i],
+          a: head + i,
+          b: head + j
+        });
+        i++;
+      } else {
+        edits.push({
+          op: '+',
+          line: after[head + j],
+          a: head + i,
+          b: head + j
+        });
+        j++;
+      }
+    }
+  }
+  // What is left of the middle (all of it past the limit): removed, then added.
+  for (; i < rows; i++) {
+    edits.push({ op: '-', line: before[head + i], a: head + i, b: head + j });
+  }
+  for (; j < columns; j++) {
+    edits.push({ op: '+', line: after[head + j], a: head + i, b: head + j });
+  }
+  for (let k = 0; k < tail; k++) {
+    const at = n - tail + k;
+    const to = m - tail + k;
+    edits.push({ op: ' ', line: before[at], a: at, b: to });
   }
   return edits;
 }
@@ -852,4 +907,36 @@ export class AcpConversation {
       }
     }
   }
+}
+
+/** What the panel holds of a socket: its handlers and its closing. */
+export type AcpSocket = {
+  onopen: unknown;
+  onmessage: unknown;
+  onclose: unknown;
+  onerror: unknown;
+  close(): void;
+};
+
+/**
+ * A connection hung up by the panel (Disconnect, another agent or runtime, a
+ * new Connect). The socket's handlers are taken off before it is closed, so
+ * its late `close` event tells nothing to a conversation opened since; the
+ * conversation is said closed here, at once, in its place.
+ *
+ * @param socket - The connection's socket, if one was opened.
+ * @param conversation - The conversation it carried.
+ */
+export function hangUp(
+  socket: AcpSocket | null,
+  conversation: AcpConversation | null
+): void {
+  if (socket) {
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onclose = null;
+    socket.onerror = null;
+  }
+  conversation?.closed();
+  socket?.close();
 }

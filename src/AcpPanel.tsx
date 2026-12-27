@@ -28,6 +28,7 @@ import {
   acpAgentsOf,
   acpAgentsUrl,
   acpWebSocketUrl,
+  hangUp,
   initialAcpState,
   optionFor
 } from './acpClient';
@@ -295,7 +296,9 @@ export const AcpPanel: React.FC<AcpPanelProps> = ({
   }, [runtimeUrl, token]);
 
   const disconnect = useCallback(() => {
-    socket.current?.close();
+    // The old socket's handlers go first: its late close event must not
+    // draw the old transcript, closed, over a conversation opened since.
+    hangUp(socket.current, talk.current);
     socket.current = null;
     talk.current = null;
   }, []);
