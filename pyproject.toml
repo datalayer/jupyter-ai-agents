@@ -107,6 +107,7 @@ build_dir = "jupyter_ai_agents/labextension"
 ignore = ["W002"]
 
 [tool.pytest.ini_options]
+asyncio_default_fixture_loop_scope = "function"
 filterwarnings = [
   "error",
   "ignore:There is no current event loop:DeprecationWarning",
