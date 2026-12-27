@@ -15,7 +15,9 @@ import { INotebookTracker } from '@jupyterlab/notebook';
 import RobotIconJupyterLab from '@datalayer/icons-react/data2/RobotIconJupyterLab';
 import { setupPrimerPortals } from '@datalayer/primer-addons';
 import { ChatWidget } from './widget';
-import { LoopWidget } from './loop/LoopPanel';
+import { appChatEnabledOf } from './appChat';
+import { acpPanelEnabledOf } from './acpClient';
+import { AgentWidget } from './agent/AgentPanel';
 import { useAIAgentsStore } from './store';
 // import { requestAPI } from './handler';
 
@@ -43,18 +45,18 @@ const plugin: JupyterFrontEndPlugin<void> = {
     );
 
     // Create and add chat widget to left sidebar
-    const chatWidget = new ChatWidget();
+    const chatWidget = new ChatWidget(notebookTracker);
     labShell.add(chatWidget, 'right', { rank: 1000 });
 
-    // The LOOP workspace, beside the chat rather than replacing it: the same
+    // The agent workspace, beside the chat rather than replacing it: the same
     // shell and plugins as the browser workspace, with JupyterLab's own
     // services as the sandbox and the open notebook as the notebook view.
-    const loopWidget = new LoopWidget(
+    const agentWidget = new AgentWidget(
       app,
       notebookTracker,
       window.location.origin,
     );
-    labShell.add(loopWidget, 'right', { rank: 1001 });
+    labShell.add(agentWidget, 'right', { rank: 1001 });
 
     /*
      * Double the width the right panel opens at while the chat is the
@@ -128,7 +130,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     /*
      * Tell the chat which Datalayer editor is in front of the user.
      *
-     * Both Datalayer editors — the notebook and the `.dlex` document — are
+     * Both Datalayer editors — the notebook and the `.docs` document — are
      * document widgets whose content wears the `dla-Container` class, and
      * both register in their stores under the path of the document. The
      * default editors of JupyterLab are deliberately not published: the
@@ -158,7 +160,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
       if (path && isDatalayer) {
         if (path.endsWith('.ipynb')) {
           activeEditor = { kind: 'notebook' as const, id: path };
-        } else if (path.endsWith('.dlex')) {
+        } else if (path.endsWith('.docs')) {
           activeEditor = { kind: 'document' as const, id: path };
         }
       }
@@ -177,6 +179,14 @@ const plugin: JupyterFrontEndPlugin<void> = {
             '@datalayer/jupyter-ai-agents settings loaded:',
             settings.composite
           );
+          // Talking to deployed applications (STUDIO A-19): off by default.
+          chatWidget.setAppChatEnabled(appChatEnabledOf(settings.composite));
+          // A runtime's harness over ACP (SHIELD SH-49): off by default.
+          chatWidget.setAcpEnabled(acpPanelEnabledOf(settings.composite));
+          settings.changed.connect(() => {
+            chatWidget.setAppChatEnabled(appChatEnabledOf(settings.composite));
+            chatWidget.setAcpEnabled(acpPanelEnabledOf(settings.composite));
+          });
         })
         .catch(reason => {
           console.error(

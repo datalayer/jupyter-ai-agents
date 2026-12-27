@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/jupyter-ai-agents",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Jupyter AI Agents.",
   "keywords": [
     "agents",
@@ -75,7 +75,7 @@
     "watch:src": "tsc -w --sourceMap"
   },
   "dependencies": {
-    "@datalayer/agent-runtimes": "^1.3.14",
+    "@datalayer/agent-runtimes": "^1.13.86",
     "@datalayer/core": "^1.2.12",
     "@datalayer/icons-react": "^1.0.14",
     "@datalayer/jupyter-react": "^2.0.18",
@@ -97,21 +97,21 @@
     "@jupyterlab/services": "^7.0.0",
     "@jupyterlab/settingregistry": "^4.0.0",
     "@jupyterlab/ui-components": "^4.0.0",
-    "@primer/octicons-react": "^19.35.0",
+    "@primer/octicons-react": "^19.42.0",
     "@primer/react": "^37.31.0",
-    "@primer/react-brand": "^0.58.0",
     "@tanstack/react-query": "^5.0.0",
     "react": "^18.2.0 || ^19.0.0",
     "react-dom": "^18.2.0 || ^19.0.0",
     "react-router-dom": "7.18.3",
     "zod": "^4.1.13",
-    "zustand": "^4.4.1"
+    "zustand": "^4.5.7"
   },
   "devDependencies": {
-    "@babel/core": "^7.21.0",
+    "@babel/core": "^7.29.17",
     "@babel/plugin-proposal-class-properties": "^7.18.6",
-    "@babel/preset-react": "^7.18.6",
-    "@babel/preset-typescript": "^7.21.0",
+    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-react": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
     "@jupyter/builder": "^1.1.1",
     "@jupyterlab/testutils": "^4.0.0",
     "@svgr/webpack": "^5.5.0",
@@ -136,7 +136,7 @@
     "eslint-plugin-prettier": "^5.5.6",
     "fkill-cli": "^6.0.1",
     "html-webpack-plugin": "^5.5.0",
-    "jest": "^29.2.0",
+    "jest": "^29.7.0",
     "mini-css-extract-plugin": "^2.9.4",
     "mkdirp": "^1.0.3",
     "npm-run-all": "^4.1.5",
@@ -160,7 +160,7 @@
     "to-string-loader": "^1.2.0",
     "typescript": "5.9.3",
     "url-loader": "^4.1.1",
-    "webpack": "^5.89.0",
+    "webpack": "^5.113.0",
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^4.15.1",
     "ws": "^8.18.3"
@@ -230,7 +230,7 @@
     "@microsoft/fast-react-wrapper": "0.3.24",
     "@microsoft/fast-web-utilities": "5.4.1",
     "@microsoft/load-themed-styles": "1.10.295",
-    "@primer/octicons-react": "19.35.0",
+    "@primer/octicons-react": "19.42.0",
     "@primer/primitives": "10.7.0",
     "@primer/react": "37.31.0",
     "@types/react": "19.2.18",
@@ -590,11 +590,6 @@
         "bundled": true,
         "singleton": true,
         "requiredVersion": "^37.31.0"
-      },
-      "@primer/react-brand": {
-        "bundled": true,
-        "singleton": true,
-        "requiredVersion": "^0.58.0"
       },
       "lexical": {
         "bundled": true,

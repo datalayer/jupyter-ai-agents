@@ -11,7 +11,7 @@
  */
 
 /**
- * The LOOP plugins that only make sense inside JupyterLab.
+ * The agent plugins that only make sense inside JupyterLab.
  *
  * Two of them, and both are second implementations of interfaces the workspace
  * already had:
@@ -24,7 +24,7 @@
  *
  * Nothing in the workspace changed to allow either.
  *
- * @module loop/plugin
+ * @module agent/plugin
  */
 
 import type { JupyterFrontEnd } from '@jupyterlab/application';
@@ -33,14 +33,14 @@ import { contribution, definePlugin, configurePlugin } from '@datalayer/reactor'
 import {
   ChatPlugin,
   AgentsPlugin,
-  LoopCommand,
-  LoopViewType,
+  AgentCommand,
+  AgentViewType,
   suppliedSource,
 } from '@datalayer/agent-runtimes';
 import { setNotebookTracker } from './LiveNotebookView';
 
 export const LIVE_NOTEBOOK_EXTENSION_NAME =
-  '@datalayer/jupyter-ai-agents:loop-notebook';
+  '@datalayer/jupyter-ai-agents:agent-notebook';
 
 /** The notebook the user has open, not one the workspace invented. */
 export const LiveNotebookPlugin = definePlugin({
@@ -48,7 +48,7 @@ export const LiveNotebookPlugin = definePlugin({
   dependencies: [AgentsPlugin],
   contributes: [
     contribution(
-      LoopViewType,
+      AgentViewType,
       {
         viewType: 'notebook',
         title: 'Notebook',
@@ -61,7 +61,7 @@ export const LiveNotebookPlugin = definePlugin({
       { id: 'notebook', order: 10 },
     ),
     contribution(
-      LoopCommand,
+      AgentCommand,
       {
         name: 'notebook',
         description: 'Point the agent at the open notebook',

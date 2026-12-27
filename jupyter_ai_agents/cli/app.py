@@ -67,7 +67,7 @@ def prompt(
     ),
     model_provider: str = typer.Option(
         "openai",
-        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'github-copilot', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
+        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
     ),
     model_name: str = typer.Option("gpt-4o", help="Model name or deployment name."),
     timeout: float = typer.Option(60.0, help="HTTP timeout in seconds for API requests (default: 60.0)."),
@@ -198,7 +198,7 @@ def explain_error(
     ),
     model_provider: str = typer.Option(
         "openai",
-        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'github-copilot', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
+        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
     ),
     model_name: str = typer.Option("gpt-4o", help="Model name or deployment name."),
     timeout: float = typer.Option(60.0, help="HTTP timeout in seconds for API requests (default: 60.0)."),
@@ -340,7 +340,7 @@ def repl(
     ),
     model_provider: str = typer.Option(
         "openai",
-        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'github-copilot', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
+        help="Model provider: 'openai', 'anthropic', 'azure-openai', 'google', 'bedrock', 'groq', 'mistral', 'cohere'."
     ),
     model_name: str = typer.Option("gpt-4o", help="Model name or deployment name."),
     timeout: float = typer.Option(60.0, help="HTTP timeout in seconds for API requests (default: 60.0)."),

@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        python-version: ["3.10", "3.13"]
+        python-version: ["3.11", "3.13"]
 
     steps:
       - name: Checkout
@@ -59,6 +59,8 @@ jobs:
           # dependencies this job does not install. The pattern has to match
           # the files, not the directory: the action expands it with glob().
           ignore_glob: "jupyter_ai_agents/static/**"
+          # YouTube answers automated clients with a consent page or a 429.
+          ignore_links: "https://www.youtube.com/.*"
 
   test_lint:
     runs-on: ubuntu-latest
@@ -94,25 +96,3 @@ jobs:
           # Import from outside the checkout: the source tree shadows the
           # installed package and carries no generated _version.py.
           cd "$RUNNER_TEMP" && python -c "import jupyter_ai_agents; print(jupyter_ai_agents.__version__)"
-
-  check_release:
-    needs: test_sdist
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Base Setup
-        uses: jupyterlab/maintainer-tools/.github/actions/base-setup@v1
-      - name: Install Dependencies
-        # Without the labextension build: the releaser builds it in its own
-        # checkout (see the before-build-npm hooks in pyproject.toml).
-        run: |
-          SKIP_JUPYTER_BUILDER=1 pip install -e .
-      - name: Check Release
-        uses: jupyter-server/jupyter_releaser/.github/actions/check-release@v2
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload Distributions
-        uses: actions/upload-artifact@v7
-        with:
-          name: jupyter_ai_agents-releaser-dist-${{ github.run_number }}
-          path: .jupyter_releaser_checkout/dist

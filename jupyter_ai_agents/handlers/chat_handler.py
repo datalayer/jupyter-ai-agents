@@ -14,6 +14,7 @@ from pydantic_ai import UsageLimits
 from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from starlette.requests import Request
+from tornado.web import authenticated
 
 logger = logging.getLogger(__name__)
 
@@ -113,8 +114,11 @@ class VercelAIChatHandler(APIHandler):
     - Source citations
     """
 
+    @authenticated
     async def post(self) -> None:
-        """Handle chat POST request with streaming."""
+        """Handle chat POST request with streaming: for a signed-in user of this
+        Jupyter server only (403 otherwise), as every route of the extension.
+        """
         try:
             # Get agent from application settings
             agent = self.settings.get("chat_agent")

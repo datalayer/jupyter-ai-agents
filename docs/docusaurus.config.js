@@ -10,6 +10,7 @@ module.exports = {
   organizationName: 'datalayer', // Usually your GitHub org/user name.
   projectName: 'jupyter-ai-agents', // Usually your repo name.
   markdown: {
+    format: 'detect',
     mermaid: true,
   },
   plugins: [
@@ -152,14 +153,6 @@ module.exports = {
             {
               label: 'Datalayer',
               href: 'https://datalayer.ai',
-            },
-            {
-              label: 'Datalayer Docs',
-              href: 'https://docs.datalayer.app',
-            },
-            {
-              label: 'Datalayer Guide',
-              href: 'https://datalayer.guide',
             },
             {
               label: 'Datalayer Blog',
