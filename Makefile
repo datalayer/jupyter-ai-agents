@@ -47,12 +47,6 @@ jupyterlab-debug: ## jupyterlab-debug
 		--ServerApp.root_dir ./dev/content \
 		--IdentityProvider.token=
 
-fastapi: ## fastapi server
-	@exec echo
-	@exec echo open http://localhost:4400/api/ai-agents/v1/ping
-	@exec echo
-	python -m uvicorn jupyter_ai_agents.examples.fastapi.main:main --reload --port 4400
-
 repl:
 	jupyter-ai-agents repl \
 		--url http://localhost:8888 \

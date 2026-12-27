@@ -204,7 +204,7 @@ You can specify the model in two ways:
    --model-provider anthropic --model-name claude-sonnet-4-0
    ```
 
-Supported providers: `openai`, `anthropic`, `azure-openai`, `github-copilot`, `google`, `bedrock`, `groq`, `mistral`, `cohere`
+Supported providers: `openai`, `anthropic`, `azure-openai`, `google`, `bedrock`, `groq`, `mistral`, `cohere`
 
 ### Prompt Agent
 

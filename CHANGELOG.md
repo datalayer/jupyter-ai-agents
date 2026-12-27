@@ -23,4 +23,5 @@
 - A Datalayer document is a `.docs` file (`.dlex` is retired).
 - Depends on `@datalayer/agent-runtimes` ^1.13.86.
 - Depends on `agent-runtimes` >=1.14.9 (its chat routes ask for a signed-in user), so Python 3.11 or later.
+- The LangChain leftovers are removed: the FastAPI example and the Anthropic integration test (both imported modules that no longer exist), the `github-copilot` provider (it needed the LangChain Copilot package; pydantic-ai has no such provider) and their docs.
 - Released from a tag by plain jobs (`.github/workflows/release.yaml`), built with `jlpm`; the Jupyter Releaser is gone.
