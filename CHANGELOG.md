@@ -6,6 +6,20 @@
 
 # Changelog
 
-<!-- <START NEW CHANGELOG ENTRY> -->
+## 1.0.7
 
-<!-- <END NEW CHANGELOG ENTRY> -->
+### Security
+
+- `/agent_runtimes/chat` asks for a signed-in Jupyter user (403 otherwise): up to 1.0.6 it answered without authentication and drove the server's agent. Every route of the extension is checked by a test.
+- The extension no longer turns off the Jupyter Server's XSRF check for the whole server.
+
+### Features
+
+- Talk to a deployed application's agent in the AI Agents panel (`agentChatEnabled`, off by default).
+- An agent over ACP in the AI Agents panel (`acpAgentEnabled`, off by default).
+
+### Changes
+
+- A Datalayer document is a `.docs` file (`.dlex` is retired).
+- Depends on `@datalayer/agent-runtimes` ^1.13.86.
+- Released from a tag by plain jobs (`.github/workflows/release.yaml`), built with `jlpm`; the Jupyter Releaser is gone.

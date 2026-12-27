@@ -1,0 +1,172 @@
+# Copyright (c) 2023-2026 Datalayer, Inc.
+# Distributed under the terms of the Modified BSD License.
+
+# Publishes the release a tag names, to PyPI and npm, with no stored token:
+# both registries trust this workflow file (OIDC trusted publishing), from the
+# `pypi` and `npm` environments. Nothing is built before the tests pass on the
+# tagged commit. See RELEASE.md.
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # JupyterLab brings jlpm, its own yarn: the labextension is built with
+      # it, never with npm.
+      - name: Install yarn (jlpm) and the extension
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "jupyterlab>=4.6.1,<5"
+          jlpm --version
+          python -m pip install ".[test]"
+
+      - name: Test
+        run: pytest .
+
+  build:
+    needs: tests
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: '--max-old-space-size=8192'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # The Python version is not in the tree: hatch-nodejs-version reads it
+      # from package.json and writes jupyter_ai_agents/_version.py at build
+      # time. So package.json is checked here, and _version.py once built.
+      - name: Check the tag names the npm version being released
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          npm_version="$(node -p "require('./package.json').version")"
+          echo "tag=$tag npm=$npm_version"
+          test "$tag" = "$npm_version"
+
+      - name: Install yarn (jlpm) and the build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build "jupyterlab>=4.6.1,<5"
+          jlpm --version
+
+      - name: Install the JavaScript dependencies
+        run: jlpm install
+
+      # lib/ for the npm package, jupyter_ai_agents/labextension for the wheel.
+      - name: Build the library and the labextension
+        run: jlpm build:prod
+
+      - name: Pack the npm package
+        run: |
+          set -euo pipefail
+          mkdir -p dist-npm
+          jlpm pack --out dist-npm/%s-%v.tgz
+          ls dist-npm
+          tar -xzOf dist-npm/*.tgz package/package.json | node -e "
+            const p = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+            if (p.name !== '@datalayer/jupyter-ai-agents') process.exit(1);
+            if (p.version !== process.env.GITHUB_REF_NAME.slice(1)) process.exit(1);"
+          tar -tzf dist-npm/*.tgz > npm-files.txt
+          grep -qx 'package/lib/index.js' npm-files.txt
+
+      # The labextension built above is kept: the jupyter-builder hook skips
+      # its build when style.js exists.
+      - name: Build the Python package
+        run: python -m build --sdist --wheel --outdir dist-py
+
+      - name: Check the tag names the Python version being released
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME#v}"
+          ls dist-py
+          test -f "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl"
+          test -f "dist-py/jupyter_ai_agents-${tag}.tar.gz"
+          unzip -Z1 "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl" > wheel-files.txt
+          grep -q 'share/jupyter/labextensions/@datalayer/jupyter-ai-agents/package.json$' wheel-files.txt
+          grep -q 'share/jupyter/labextensions/@datalayer/jupyter-ai-agents/static/style.js$' wheel-files.txt
+          python -m pip install "dist-py/jupyter_ai_agents-${tag}-py3-none-any.whl"
+          cd "$RUNNER_TEMP"
+          test "$(python -c 'import jupyter_ai_agents; print(jupyter_ai_agents.__version__)')" = "$tag"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm
+          path: dist-npm/*.tgz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python
+          path: dist-py/*
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  npm:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      # Trusted publishing needs npm 11.5.1 or later. npm only uploads the
+      # tarball jlpm packed: nothing is installed or built with it.
+      - run: npm install -g npm@latest
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm
+          path: dist
+      - name: Publish
+        run: |
+          set -euo pipefail
+          for tarball in dist/*.tgz; do
+            # "./": npm reads a bare "dist/x.tgz" as the GitHub shorthand.
+            npm publish "./$tarball" --access public --provenance
+          done

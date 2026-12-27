@@ -6,53 +6,33 @@
 
 # Making a new release of jupyter_ai_agents
 
-The extension can be published to `PyPI` manually or using the [Jupyter Releaser](https://github.com/jupyter-server/jupyter_releaser).
+A tag publishes the release: the Python package to PyPI and the JavaScript package to npm, both from the [Release workflow](.github/workflows/release.yaml).
 
-## Manual release
+1. Bump `version` in `package.json`. The Python version is read from it at build time (`hatch-nodejs-version`), so there is nothing else to bump.
+2. Add the release to `CHANGELOG.md`.
+3. Merge to `main`, then tag the merged commit and push the tag:
 
-### Python package
+   ```bash
+   git tag vX.Y.Z
+   git push origin vX.Y.Z
+   ```
 
-This repository can be distributed as Python
-package. All of the Python
-packaging instructions in the `pyproject.toml` file to wrap your extension in a
-Python package. Before generating a package, we first need to install `build`.
+The workflow runs the tests, checks the tag names the version in `package.json`, builds the library and the labextension with `jlpm` (JupyterLab's yarn, never npm), packs the npm package, builds the sdist and the wheel, and checks the wheel carries the labextension and reports the tag's version. Only then does it publish.
+
+A failed release is not re-tagged: the fix ships as the next patch.
+
+## Publishing setup
+
+No token is stored. PyPI and npm trust the workflow through OIDC (trusted publishing):
+
+- PyPI, project `jupyter-ai-agents`: a trusted publisher for the repository `datalayer/jupyter-ai-agents`, the workflow `release.yaml` and the environment `pypi`.
+- npm, package `@datalayer/jupyter-ai-agents`: a trusted publisher for the same repository and the workflow `release.yaml`, environment `npm`.
+
+## Building by hand
 
 ```bash
-pip install build twine
+pip install build "jupyterlab>=4.6.1,<5"
+jlpm install
+jlpm build:prod
+python -m build --sdist --wheel
 ```
-
-To create a Python source package (`.tar.gz`) and the binary package (`.whl`) in the `dist/` directory, do:
-
-```bash
-python -m build
-```
-
-Then to upload the package to PyPI, do:
-
-```bash
-twine upload dist/*
-```
-
-## Automated releases with the Jupyter Releaser
-
-> [!NOTE]
-> The extension repository is compatible with the Jupyter Releaser. But
-> the GitHub repository and PyPI may need to be properly set up. Please
-> follow the instructions of the Jupyter Releaser [checklist](https://jupyter-releaser.readthedocs.io/en/latest/how_to_guides/convert_repo_from_repo.html).
-
-Here is a summary of the steps to cut a new release:
-
-- Go to the Actions panel
-- Run the "Step 1: Prep Release" workflow
-- Check the draft changelog
-- Run the "Step 2: Publish Release" workflow
-
-> [!NOTE]
-> Check out the [workflow documentation](https://jupyter-releaser.readthedocs.io/en/latest/get_started/making_release_from_repo.html)
-> for more information.
-
-## Publishing to `conda-forge`
-
-If the package is not on conda forge yet, check the documentation to learn how to add it: https://conda-forge.org/docs/maintainer/adding_pkgs.html
-
-Otherwise a bot should pick up the new version publish to PyPI, and open a new PR on the feedstock repository automatically.
