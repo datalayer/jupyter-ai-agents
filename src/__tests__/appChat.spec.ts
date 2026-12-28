@@ -20,6 +20,8 @@ import {
   decideApprovalUrl,
   deploymentChoicesOf,
   deploymentsUrl,
+  handleKeyOf,
+  newestOnly,
   NOTEBOOK_TEXT_LIMIT,
   notebookContextOf,
   notebookContextRefusal,
@@ -738,5 +740,103 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
       { output_type: 'stream', text: '1' }
     ]);
     expect([...outputsOfModel(undefined)]).toEqual([]);
+  });
+});
+
+describe('the chat open, while the listing changes around it', () => {
+  const other = {
+    ...running,
+    uid: 'd2',
+    app_uid: 'app-2',
+    app_name: 'Billing Desk',
+    slug: 'billing-desk',
+    kept: {
+      state: 'running',
+      url: 'https://r1.datalayer.run/agent-runtimes/pool/pod-2/',
+      agent_id: 'billing-desk-d2'
+    }
+  };
+  const services = {
+    aiAgentsUrl: 'https://r1.datalayer.run',
+    spacerUrl: 'https://prod1.datalayer.run'
+  };
+
+  it('keeps the handle picked when only another deployment changes', () => {
+    const first = deploymentChoicesOf({ deployments: [running, other] });
+    const otherMoved = deploymentChoicesOf({
+      deployments: [running, { ...other, version: 9 }]
+    });
+    const otherGone = deploymentChoicesOf({ deployments: [running] });
+    // The listing's key changes, the picked handle's does not.
+    expect(talkableKeyOf(otherMoved)).not.toBe(talkableKeyOf(first));
+    const key = handleKeyOf(pickedHandleOf(first, 'd1'));
+    expect(key).not.toBe('');
+    expect(handleKeyOf(pickedHandleOf(otherMoved, 'd1'))).toBe(key);
+    expect(handleKeyOf(pickedHandleOf(otherGone, 'd1'))).toBe(key);
+    // Its own version, runtime or name changing is another handle.
+    for (const changed of [
+      { ...running, version: 4 },
+      { ...running, app_name: 'Help Desk' },
+      { ...running, kept: { ...running.kept, agent_id: 'a9' } }
+    ]) {
+      expect(
+        handleKeyOf(
+          pickedHandleOf(deploymentChoicesOf({ deployments: [changed] }), 'd1')
+        )
+      ).not.toBe(key);
+    }
+    expect(handleKeyOf(null)).toBe('');
+  });
+
+  it("signs the picked deployment's runtime only, never another's", () => {
+    const picked = pickedHandleOf(
+      deploymentChoicesOf({ deployments: [running, other] }),
+      'd1'
+    )!;
+    const prefixes = signedPrefixesOf([picked], services);
+    expect(
+      signsRequest(
+        'https://r1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/configure',
+        prefixes
+      )
+    ).toBe(true);
+    expect(
+      signsRequest(
+        'https://r1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/configure',
+        prefixes
+      )
+    ).toBe(false);
+  });
+});
+
+describe('overlapping listings: only the newest is drawn', () => {
+  it('drops a listing answered after a newer one was asked', () => {
+    const listings = newestOnly();
+    const signIn = listings.begin();
+    expect(signIn()).toBe(true);
+    const refresh = listings.begin();
+    // The older answers last, with a result or an error: neither is drawn.
+    expect(signIn()).toBe(false);
+    expect(refresh()).toBe(true);
+  });
+
+  it('drops a listing asked before the setting changed, off and on again', () => {
+    const listings = newestOnly();
+    const asked = listings.begin();
+    listings.invalidate();
+    listings.invalidate();
+    expect(asked()).toBe(false);
+    const again = listings.begin();
+    expect(again()).toBe(true);
+    expect(asked()).toBe(false);
+  });
+
+  it('tracks each kind of request on its own', () => {
+    const one = newestOnly();
+    const two = newestOnly();
+    const first = one.begin();
+    two.begin();
+    two.invalidate();
+    expect(first()).toBe(true);
   });
 });

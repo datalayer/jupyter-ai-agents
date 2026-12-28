@@ -6,6 +6,15 @@
 
 # Changelog
 
+## 1.0.9
+
+- The ACP panel hangs up the previous connection before reconnecting: a late close from it no longer replaces the new conversation or disables Send.
+- The application chat stays open when another deployment changes, and the person's token is signed only for the selected application's runtime.
+- Overlapping deployment listings: only the newest request is drawn, results and errors alike.
+- File diffs trim what is unchanged first and stay bounded on large files.
+- The release runs the Jest suites beside pytest before anything is built or published.
+- The source archive leaves out `node_modules` and yarn's files at any depth: the 1.0.8 release stopped on its own check and published nothing.
+
 ## 1.0.8
 
 - The source archive carries no build leftovers: yarn's cache made the 1.0.7 sdist 860 MB, which PyPI refused (the 1.0.7 wheel was published). The release job checks the size of both files.

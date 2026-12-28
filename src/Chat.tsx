@@ -51,6 +51,9 @@ import {
   type NotebookContext,
   notebookContextOf,
   outputsOfModel,
+  handleKeyOf,
+  type NewestOnly,
+  newestOnly,
   pickedHandleOf,
   signedPrefixesOf,
   talkableKeyOf
@@ -333,10 +336,14 @@ export const Chat: React.FC<ChatProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [talkableKey]
   );
+  // The same handle while its own contents are the same: another
+  // deployment listed, changed or gone leaves this one's chat as it is.
+  const pickedApp = pickedHandleOf(deployments ?? [], selectedAppUid);
+  const selectedAppKey = handleKeyOf(pickedApp);
   const selectedApp = useMemo(
-    () => pickedHandleOf(deployments ?? [], selectedAppUid),
+    () => pickedApp,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [talkableKey, selectedAppUid]
+    [selectedAppKey]
   );
   const configuration = coreStore.getState().configuration;
   const services = useMemo(
@@ -346,10 +353,11 @@ export const Chat: React.FC<ChatProps> = ({
     }),
     [configuration.aiAgentsUrl, configuration.spacerUrl]
   );
-  // Where an application's chat sends the person's token, and nowhere else.
+  // Where the chat of the application picked sends the person's token, and
+  // nowhere else: its own runtime, never another deployment's.
   const signedPrefixes = useMemo(
-    () => signedPrefixesOf(talkable, services),
-    [talkable, services]
+    () => (selectedApp ? signedPrefixesOf([selectedApp], services) : []),
+    [selectedApp, services]
   );
   const readNotebook = useCallback(
     async () => readActiveNotebook(notebookTracker),
@@ -415,14 +423,23 @@ export const Chat: React.FC<ChatProps> = ({
    * The person's deployments, from ai-agents (A-19). A failure is said in
    * the picker and never stops the runtimes from listing.
    */
-  // Read after each await: a listing answered once turned off is dropped.
-  const appChatOn = useRef(appChatEnabled);
-  appChatOn.current = appChatEnabled;
+  // Only the newest listing is drawn, its error included: one answered after
+  // a newer was asked (sign-in, Refresh), or asked before the setting
+  // changed (off, or off and on again), is dropped.
+  const [listings] = useState<NewestOnly>(newestOnly);
+  const listedFor = useRef(appChatEnabled);
+  if (listedFor.current !== appChatEnabled) {
+    listedFor.current = appChatEnabled;
+    listings.invalidate();
+  }
   const loadDeployments = useCallback(async () => {
     const authToken = iamStore.getState().token;
-    if (!appChatEnabled || !authToken) {
+    // The live setting, not the one this closure captured: a handler still
+    // awaiting when the chat is turned off holds an older closure.
+    if (!listedFor.current || !authToken) {
       return;
     }
+    const newest = listings.begin();
     try {
       const response = await fetch(
         deploymentsUrl(coreStore.getState().configuration.aiAgentsUrl),
@@ -442,13 +459,13 @@ export const Chat: React.FC<ChatProps> = ({
         );
       }
       const choices = deploymentChoicesOf(await response.json());
-      if (!appChatOn.current) {
+      if (!newest()) {
         return;
       }
       setDeployments(choices);
       setDeploymentsError(null);
     } catch (err) {
-      if (!appChatOn.current) {
+      if (!newest()) {
         return;
       }
       setDeployments([]);
@@ -456,7 +473,7 @@ export const Chat: React.FC<ChatProps> = ({
         err instanceof Error ? err.message : 'Listing your applications failed.'
       );
     }
-  }, [appChatEnabled]);
+  }, [appChatEnabled, listings]);
 
   // Turned off: whatever was listed or picked is forgotten.
   useEffect(() => {

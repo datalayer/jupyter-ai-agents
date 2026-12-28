@@ -37,6 +37,14 @@ jobs:
         run: |
           pip install build
           python -m build --sdist
+          # The release's own check (release.yaml): PyPI holds a file to
+          # 100 MB, and the sdist carries no build leftovers.
+          tar -tzf dist/*.tar.gz > sdist-files.txt
+          if grep -qE '/(\.yarn|node_modules|dist-npm|dist-py)/' sdist-files.txt; then
+            grep -E '/(\.yarn|node_modules|dist-npm|dist-py)/' sdist-files.txt | head -40
+            echo "::error::the sdist carries build leftovers"; exit 1
+          fi
+          test "$(wc -c < dist/*.tar.gz)" -lt 60000000
           cp dist/*.tar.gz my_server_extension.tar.gz
           pip uninstall -y "jupyter_ai_agents"
           rm -rf "jupyter_ai_agents"

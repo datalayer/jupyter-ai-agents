@@ -19,6 +19,9 @@ import {
   AcpConversation,
   type AcpFrame,
   type AcpRow,
+  type AcpSocket,
+  DIFF_TABLE_LIMIT,
+  hangUp,
   acpAgentsOf,
   acpAgentsUrl,
   acpPanelEnabledOf,
@@ -373,6 +376,75 @@ describe('unifiedDiff', () => {
   it('is empty when nothing changed', () => {
     expect(unifiedDiff('x', 'same\n', 'same\n')).toBe('');
   });
+
+  it('compares only the middle that differs, however long the file', () => {
+    // 60 000 lines before and after: a table of both would hold 3.6 billion
+    // cells; the lines they start and end with are kept without one.
+    const lines = Array.from({ length: 60_000 }, (_, index) => `line ${index}`);
+    const edited = [...lines];
+    edited[30_000] = 'changed';
+    edited.splice(30_002, 0, 'added');
+    expect(
+      unifiedDiff('big.py', `${lines.join('\n')}\n`, `${edited.join('\n')}\n`)
+    ).toBe(
+      [
+        '--- a/big.py',
+        '+++ b/big.py',
+        '@@ -29998,8 +29998,9 @@',
+        ' line 29997',
+        ' line 29998',
+        ' line 29999',
+        '-line 30000',
+        '+changed',
+        ' line 30001',
+        '+added',
+        ' line 30002',
+        ' line 30003',
+        ' line 30004',
+        ''
+      ].join('\n')
+    );
+  });
+
+  it('says an added or a removed line between lines that repeat', () => {
+    expect(unifiedDiff('x', 'a\na\n', 'a\na\na\n')).toBe(
+      '--- a/x\n+++ b/x\n@@ -1,2 +1,3 @@\n a\n a\n+a\n'
+    );
+    expect(unifiedDiff('x', 'a\nb\na\n', 'a\na\n')).toBe(
+      '--- a/x\n+++ b/x\n@@ -1,3 +1,2 @@\n a\n-b\n a\n'
+    );
+    expect(unifiedDiff('x', 'a\nb\n', '')).toBe(
+      '--- a/x\n+++ b/x\n@@ -1,2 +0,0 @@\n-a\n-b\n'
+    );
+  });
+
+  it('says a middle too large to compare replaced, whole', () => {
+    // Nothing in common at either end, and more cells than the table holds:
+    // the lines the two share inside are not looked for.
+    const side = Math.ceil(Math.sqrt(DIFF_TABLE_LIMIT)) + 1;
+    const before = Array.from({ length: side }, (_, index) => `old ${index}`);
+    const after = Array.from({ length: side }, (_, index) => `new ${index}`);
+    before[5] = 'shared';
+    after[7] = 'shared';
+    const said = unifiedDiff(
+      'x',
+      `top\n${before.join('\n')}\nend\n`,
+      `top\n${after.join('\n')}\nend\n`
+    ).split('\n');
+    expect(said[2]).toBe(`@@ -1,${side + 2} +1,${side + 2} @@`);
+    expect(said.slice(3, 5)).toEqual([' top', '-old 0']);
+    expect(said.filter(line => line.startsWith('-')).length).toBe(side + 1);
+    expect(said.filter(line => line.startsWith('+')).length).toBe(side + 1);
+    expect(said.filter(line => line.startsWith(' '))).toEqual([' top', ' end']);
+    expect(said.indexOf('-shared')).toBeLessThan(said.indexOf('+new 0'));
+    // One line fewer on a side, and the table holds it: the shared line is kept.
+    const small = unifiedDiff(
+      'x',
+      `${before.slice(0, 20).join('\n')}\n`,
+      `${after.slice(0, 20).join('\n')}\n`
+    );
+    expect(small).toContain('\n shared\n');
+  });
 });
 
 describe('displayPathOf', () => {
@@ -574,5 +646,64 @@ describe("AcpConversation against the route's frames", () => {
       kind: 'plan',
       entries: [{ content: 'one', status: 'completed' }]
     });
+  });
+});
+
+describe('a connection the panel hangs up', () => {
+  /** A socket whose close event comes late, as a browser's does. */
+  const socketOf = (talk: AcpConversation) => {
+    const socket: AcpSocket & { closedTimes: number; late(): void } = {
+      onopen: () => talk.open(),
+      onmessage: (event: { data: string }) => talk.receive(event.data),
+      onclose: () => talk.closed(),
+      onerror: null,
+      closedTimes: 0,
+      close() {
+        this.closedTimes += 1;
+      },
+      late() {
+        (this.onclose as (() => void) | null)?.();
+        (this.onmessage as ((event: { data: string }) => void) | null)?.({
+          data: JSON.stringify(EDIT_THEN_PUSH[0])
+        });
+      }
+    };
+    return socket;
+  };
+
+  it('says the old conversation closed at once, and hears its socket no more', () => {
+    // What the panel draws: the state of whichever conversation spoke last.
+    let drawn = initialAcpState();
+    const draw = (state: typeof drawn) => {
+      drawn = state;
+    };
+    const old = new AcpConversation(() => undefined, TOKEN, '/nb', draw);
+    old.open();
+    feed(old, EDIT_THEN_PUSH.slice(0, 3));
+    expect(old.state.phase).toBe('ready');
+    const oldSocket = socketOf(old);
+
+    hangUp(oldSocket, old);
+    expect(oldSocket.closedTimes).toBe(1);
+    expect(old.state.phase).toBe('closed');
+    expect(drawn.phase).toBe('closed');
+    expect(old.prompt('still there?')).toBe(false);
+
+    // Connect again: a new conversation, ready before the old socket's
+    // close event arrives.
+    const next = new AcpConversation(() => undefined, TOKEN, '/nb', draw);
+    next.open();
+    feed(next, EDIT_THEN_PUSH.slice(0, 3));
+    expect(drawn.phase).toBe('ready');
+    const rows = old.state.rows.length;
+    oldSocket.late();
+    expect(drawn).toBe(next.state);
+    expect(drawn.phase).toBe('ready');
+    expect(old.state.rows.length).toBe(rows);
+    expect(next.prompt('hello')).toBe(true);
+  });
+
+  it('hangs up nothing when nothing was connected', () => {
+    expect(() => hangUp(null, null)).not.toThrow();
   });
 });

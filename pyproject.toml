@@ -3,7 +3,7 @@
 # BSD 3-Clause License
 
 [build-system]
-requires = ["hatchling>=1.5.0", "jupyterlab>=4.6.1,<5", "hatch-nodejs-version>=0.3.2"]
+requires = ["hatchling>=1.5.0", "jupyterlab>=4.7.0,<5", "hatch-nodejs-version>=0.3.2"]
 build-backend = "hatchling.build"
 
 [project]
@@ -39,7 +39,7 @@ dependencies = [
   "jupyter-mcp-server",
   "jupyter-mcp-tools",
   "jupyter-server>=2.10,<3",
-  "jupyterlab>=4.6.1,<5",
+  "jupyterlab>=4.7.0,<5",
   "python-dotenv",
   "uvicorn",
 ]
@@ -81,9 +81,10 @@ artifacts = ["jupyter_ai_agents/labextension"]
 exclude = [
     ".github",
     "binder",
-    "/.yarn",
-    "/yarn.lock",
-    "/node_modules",
+    # At any depth: yarn installs into the examples and the docs too.
+    ".yarn",
+    "yarn.lock",
+    "node_modules",
     "/dist-npm",
     "/dist-py",
     "/lib",
