@@ -122,14 +122,7 @@ dmypy.json
 .DS_Store
 
 # Include
-!**/.*ignore
 !src/**/lib
-!**/.*rc
-!**/.*rc.js
-!**/.*rc.json
-!**/.*rc.yml
-!**/.*config
-!*.*rc.json
 !.github
 !.devcontainer
 
