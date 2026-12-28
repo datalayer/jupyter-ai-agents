@@ -6,6 +6,12 @@
 
 # Changelog
 
+## 1.0.10
+
+- The extension loads in JupyterLab again: the A2UI packages follow agent-runtimes (`@a2ui/web_core` and `@a2ui/react` 0.12.0, `@a2ui/markdown-it` 0.2.0). 1.0.9 bundled `@a2ui/web_core` 0.10.7 under agent-runtimes code written for 0.12, and the extension failed on start (`t is not iterable`).
+- The yarn resolutions pin React 18.3.1 again: yarn builds the extension, which runs on JupyterLab's React 18. npm ignores resolutions, so the docs and examples keep React 19.2.8 through overrides.
+- `@datalayer/agent-runtimes` ^1.14.17.
+
 ## 1.0.9
 
 - The ACP panel hangs up the previous connection before reconnecting: a late close from it no longer replaces the new conversation or disables Send.
