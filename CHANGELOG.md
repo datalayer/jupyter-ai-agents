@@ -6,6 +6,10 @@
 
 # Changelog
 
+## 1.0.11
+
+- `jupyter-collaboration` is no longer a dependency: only the JupyterLab example uses it, and it moves to the `example` extra. Installed beside `jupyter-server-nbmodel`, its `rtc` content provider took the notebook factory, and the Loro notebook plugin failed to activate (`Cannot change content provider on factory with an existing provider: rtc`).
+
 ## 1.0.10
 
 - The extension loads in JupyterLab again: the A2UI packages follow agent-runtimes (`@a2ui/web_core` and `@a2ui/react` 0.12.0, `@a2ui/markdown-it` 0.2.0). 1.0.9 bundled `@a2ui/web_core` 0.10.7 under agent-runtimes code written for 0.12, and the extension failed on start (`t is not iterable`).
