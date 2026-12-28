@@ -9,6 +9,7 @@
 ## 1.0.11
 
 - `jupyter-collaboration` is no longer a dependency: only the JupyterLab example uses it, and it moves to the `example` extra. Installed beside `jupyter-server-nbmodel`, its `rtc` content provider took the notebook factory, and the Loro notebook plugin failed to activate (`Cannot change content provider on factory with an existing provider: rtc`).
+- `jupyter-nbmodel-client[yjs]` is a declared dependency: the notebook tools use its Yjs client (`pycrdt`), which `jupyter-collaboration` used to bring.
 
 ## 1.0.10
 

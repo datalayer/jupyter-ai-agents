@@ -35,6 +35,8 @@ dependencies = [
   "fastapi",
   "httpx",
   "jupyter-mcp-sandboxes",
+  # utils.py works on notebooks through NbModelClient, the Yjs client.
+  "jupyter-nbmodel-client[yjs]>=1.6.1",
   "jupyter-mcp-server",
   "jupyter-mcp-tools",
   "jupyter-server>=2.10,<3",
